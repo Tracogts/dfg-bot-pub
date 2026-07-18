@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giveaway Bot · Dashboard</title>
+<style>
+  :root{
+    --bg: #1e1f22;
+    --panel: #2b2d31;
+    --panel-raised: #313338;
+    --field: #1e1f22;
+    --text: #f2f3f5;
+    --muted: #949ba4;
+    --blurple: #5865f2;
+    --blurple-hover: #4752c4;
+    --green: #23a55a;
+    --danger: #ed4245;
+    --border: #3f4147;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "gg sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a{ color:inherit; }
+
+  /* Topbar */
+  .topbar{
+    position: sticky; top:0; z-index: 20;
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 12px 22px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand{ display:flex; align-items:center; gap:10px; font-weight:700; font-size:15px; }
+  .brand .icon{ font-size:20px; }
+  .topbar-right{ display:flex; align-items:center; gap:14px; }
+  .user{ display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .avatar{ width:26px; height:26px; border-radius:50%; background:var(--blurple); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:white; overflow:hidden; }
+  .avatar img{ width:100%; height:100%; object-fit:cover; }
+  .logout{ font-size:13px; color:var(--muted); text-decoration:none; }
+  .logout:hover{ color:var(--text); }
+  .save-btn{
+    background: var(--green); color:white; border:none; border-radius:8px;
+    padding: 9px 18px; font-weight:600; font-size:13px; cursor:pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .save-btn:hover{ background:#1a8c4a; }
+  .save-btn:active{ transform: scale(0.97); }
+  .save-btn:disabled{ opacity:0.6; cursor:default; }
+  .status{ font-size:13px; min-width:120px; }
+  .status.ok{ color:#8adfa9; }
+  .status.err{ color:#ffb3b4; }
+
+  /* Layout */
+  .layout{
+    display:grid;
+    grid-template-columns: 200px minmax(0,1fr) 340px;
+    gap: 22px;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 22px;
+    align-items:start;
+  }
+  @media (max-width: 1100px){
+    .layout{ grid-template-columns: 1fr; }
+    .nav{ position:static; order:-1; display:flex; overflow-x:auto; gap:4px; }
+    .preview-col{ order:-1; }
+  }
+
+  /* Nav */
+  .nav{
+    position: sticky; top: 70px;
+    display:flex; flex-direction:column; gap: 2px;
+  }
+  .nav a{
+    padding: 9px 12px; border-radius:8px; font-size:13px; font-weight:600;
+    color: var(--muted); text-decoration:none; white-space:nowrap;
+  }
+  .nav a:hover{ background: var(--panel); color: var(--text); }
+  .nav a.active{ background: var(--panel-raised); color: var(--text); }
+
+  /* Sections */
+  .section{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+  }
+  .section h2{ font-size:16px; margin: 0 0 4px; }
+  .section .desc{ color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+  .field{ margin-bottom: 16px; }
+  .field:last-child{ margin-bottom:0; }
+  .field label{ display:block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.02em; color: var(--muted); margin-bottom:6px; }
+  .field .hint{ font-size:12px; color: var(--muted); margin-top:5px; }
+  .row2{ display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  .row3{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap:16px; }
+  @media (max-width: 700px){ .row2, .row3{ grid-template-columns: 1fr; } }
+
+  input[type="text"], textarea, select{
+    width:100%;
+    background: var(--field);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  input[type="text"]:focus, textarea:focus, select:focus{
+    outline: none; border-color: var(--blurple);
+  }
+  textarea{ resize: vertical; min-height: 64px; line-height:1.4; }
+
+  .color-field{ display:flex; align-items:center; gap:8px; }
+  .color-field input[type="color"]{
+    width:40px; height:40px; padding:0; border:1px solid var(--border);
+    border-radius:8px; background:none; cursor:pointer;
+  }
+  .color-field input[type="text"]{ flex:1; }
+
+  .checkbox-field{ display:flex; align-items:center; gap:10px; }
+  .checkbox-field input{ width:18px; height:18px; accent-color: var(--blurple); }
+  .checkbox-field label{ margin:0; text-transform:none; font-weight:600; font-size:13px; color: var(--text); }
+
+  /* Presets table */
+  #presets-list{ display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+  .preset-row{ display:flex; align-items:center; gap:8px; }
+  .preset-row input[type="text"].name{ flex:1; }
+  .preset-row input[type="color"]{ width:40px; height:38px; padding:0; border:1px solid var(--border); border-radius:8px; background:none; cursor:pointer; }
+  .preset-row input[type="text"].hex{ width:100px; }
+  .icon-btn{
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 6px; width:34px; height:34px; cursor:pointer; font-size:16px; flex-shrink:0;
+  }
+  .icon-btn:hover{ color: var(--danger); border-color: var(--danger); }
+  .add-btn{
+    background: var(--panel-raised); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 8px 14px; font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .add-btn:hover{ border-color: var(--blurple); color:#c8ccff; }
+
+  /* Preview */
+  .preview-col{ position: sticky; top: 70px; }
+  .preview-label{ font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.02em; color: var(--muted); margin-bottom:10px; }
+  .discord-shell{
+    background: #313338; border-radius: 12px; padding: 16px; border: 1px solid var(--border);
+  }
+  .discord-msg{ display:flex; gap:12px; }
+  .discord-msg .av{ width:40px; height:40px; border-radius:50%; background: linear-gradient(135deg,var(--blurple),#8a91f7); flex-shrink:0; }
+  .discord-msg .content{ min-width:0; flex:1; }
+  .discord-msg .who{ font-size:14px; font-weight:600; margin-bottom:4px; }
+  .discord-msg .who .bot-tag{ background:var(--blurple); color:white; font-size:10px; padding:1px 5px; border-radius:4px; margin-left:6px; font-weight:700; vertical-align:1px; }
+  .embed-box{
+    border-left: 4px solid #5865f2; background: #2b2d31; border-radius: 4px;
+    padding: 10px 14px; margin-top: 4px; max-width: 100%;
+  }
+  .embed-box .e-title{ font-weight:700; font-size:15px; margin-bottom:6px; color:#f2f3f5; }
+  .embed-box .e-desc{ font-size:13px; line-height:1.5; color:#dbdee1; white-space:pre-wrap; word-wrap:break-word; }
+  .embed-box .e-desc b{ font-weight:700; color:#fff; }
+  .embed-box .e-fields{ display:flex; gap:20px; margin-top:10px; flex-wrap:wrap; }
+  .embed-box .e-field .fname{ font-size:12px; font-weight:700; color:#f2f3f5; margin-bottom:2px; }
+  .embed-box .e-field .fval{ font-size:13px; color:#dbdee1; }
+  .embed-box img.e-img{ margin-top:10px; max-width:100%; border-radius:4px; display:block; }
+  .embed-box .e-thumb{ float:right; width:70px; height:70px; border-radius:4px; object-fit:cover; margin-left:12px; }
+  .embed-box .e-footer{ margin-top:10px; font-size:11px; color:#949ba4; display:flex; align-items:center; gap:6px; }
+  .discord-btn{
+    margin-top:10px; display:inline-flex; align-items:center; gap:6px;
+    background: var(--blurple); color:white; font-size:13px; font-weight:600;
+    padding:7px 12px; border-radius:6px; width:fit-content;
+  }
+  .preview-note{ font-size:11px; color: var(--muted); margin-top:12px; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="icon">🎉</span> Giveaway Bot Dashboard</div>
+  <div class="topbar-right">
+    <span id="status" class="status"></span>
+    <button class="save-btn" id="save-btn">Save changes</button>
+    <div class="user">
+      <div class="avatar">
+        {% if avatar and user_id %}
+          <img src="https://cdn.discordapp.com/avatars/{{ user_id }}/{{ avatar }}.png?size=64" alt="">
+        {% else %}
+          {{ (username or "A")[0]|upper }}
+        {% endif %}
+      </div>
+      {{ username }}
+    </div>
+    <a class="logout" href="{{ url_for('logout') }}">Log out</a>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="nav">
+    <a href="#button" class="active">Button</a>
+    <a href="#colors">Colors</a>
+    <a href="#embed">Embed</a>
+    <a href="#messages">Messages</a>
+    <a href="#modal">Setup form</a>
+    <a href="#setup">Setup screen</a>
+  </nav>
+
+  <main>
+    <section class="section" id="button">
+      <h2>Participate button</h2>
+      <p class="desc">The button shown on every giveaway post.</p>
+      <div class="row3">
+        <div class="field"><label>Label</label><input type="text" data-path="button.label"></div>
+        <div class="field"><label>Emoji</label><input type="text" data-path="button.emoji"></div>
+        <div class="field"><label>Style</label>
+          <select data-path="button.style">
+            <option value="primary">Blurple (primary)</option>
+            <option value="secondary">Grey (secondary)</option>
+            <option value="success">Green (success)</option>
+            <option value="danger">Red (danger)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Label once ended</label><input type="text" data-path="button.ended_label"></div>
+        <div class="field"><label>Label once cancelled</label><input type="text" data-path="button.cancelled_label"></div>
+      </div>
+    </section>
+
+    <section class="section" id="colors">
+      <h2>Colors</h2>
+      <p class="desc">Fallback embed colors, and the named presets admins can pick from when starting a giveaway.</p>
+      <div class="row3">
+        <div class="field"><label>Active</label>
+          <div class="color-field"><input type="color" data-sync="colors.active"><input type="text" data-path="colors.active"></div>
+        </div>
+        <div class="field"><label>Ended</label>
+          <div class="color-field"><input type="color" data-sync="colors.ended"><input type="text" data-path="colors.ended"></div>
+        </div>
+        <div class="field"><label>Cancelled</label>
+          <div class="color-field"><input type="color" data-sync="colors.cancelled"><input type="text" data-path="colors.cancelled"></div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:6px;">
+        <label>Named presets</label>
+        <div id="presets-list"></div>
+        <button type="button" class="add-btn" id="add-preset">+ Add color preset</button>
+      </div>
+    </section>
+
+    <section class="section" id="embed">
+      <h2>Embed content</h2>
+      <p class="desc">Use <code>{title}</code>, <code>{description}</code>, <code>{end_time}</code>, <code>{winner_text}</code> as placeholders — the bot fills these in per giveaway.</p>
+      <div class="field"><label>Active title format</label><input type="text" data-path="embed.active_title_format"></div>
+      <div class="field"><label>Active description format</label><textarea data-path="embed.active_description_format"></textarea></div>
+      <div class="field"><label>Ended title format</label><input type="text" data-path="embed.ended_title_format"></div>
+      <div class="field"><label>Ended description format</label><textarea data-path="embed.ended_description_format"></textarea></div>
+      <div class="field"><label>Cancelled title format</label><input type="text" data-path="embed.cancelled_title_format"></div>
+      <div class="field"><label>Cancelled description</label><textarea data-path="embed.cancelled_description_format"></textarea></div>
+      <div class="row2">
+        <div class="field"><label>"Hosted by" field label</label><input type="text" data-path="embed.hosted_by_label"></div>
+        <div class="field"><label>"Participants" field label</label><input type="text" data-path="embed.participants_label"></div>
+      </div>
+      <div class="field"><label>Footer text</label><input type="text" data-path="embed.footer_text"></div>
+      <div class="row2">
+        <div class="field"><label>Thumbnail image URL</label><input type="text" data-path="embed.thumbnail_url" placeholder="https://..."></div>
+        <div class="field"><label>Banner image URL</label><input type="text" data-path="embed.image_url" placeholder="https://..."></div>
+      </div>
+      <div class="field checkbox-field">
+        <input type="checkbox" id="show_timestamp" data-path="embed.show_timestamp">
+        <label for="show_timestamp">Show timestamp on embed</label>
+      </div>
+    </section>
+
+    <section class="section" id="messages">
+      <h2>Bot messages</h2>
+      <p class="desc">Ephemeral replies and announcements the bot sends. <code>{winners}</code>, <code>{prize}</code>, <code>{error}</code>, <code>{status}</code> are filled in automatically where used.</p>
+      <div class="field"><label>Click cooldown</label><input type="text" data-path="messages.click_cooldown"></div>
+      <div class="field"><label>Entered successfully</label><input type="text" data-path="messages.entered_success"></div>
+      <div class="field"><label>Already participating</label><input type="text" data-path="messages.already_participating"></div>
+      <div class="field"><label>Giveaway created</label><input type="text" data-path="messages.creation_success"></div>
+      <div class="field"><label>No permission to post</label><input type="text" data-path="messages.no_permission"></div>
+      <div class="field"><label>Discord API error</label><input type="text" data-path="messages.discord_api_error"></div>
+      <div class="field"><label>Database error</label><input type="text" data-path="messages.db_error"></div>
+      <div class="field"><label>Invalid number of winners</label><input type="text" data-path="messages.invalid_winners"></div>
+      <div class="field"><label>Zero winners entered</label><input type="text" data-path="messages.winners_zero"></div>
+      <div class="field"><label>Invalid duration</label><input type="text" data-path="messages.invalid_duration"></div>
+      <div class="field"><label>Invalid color</label><input type="text" data-path="messages.invalid_color"></div>
+      <div class="field"><label>Winner announcement (posted in channel)</label><textarea data-path="messages.winner_announcement"></textarea></div>
+      <div class="field"><label>No participants announcement</label><textarea data-path="messages.no_participants_announcement"></textarea></div>
+      <div class="field"><label>Winner text (in embed)</label><input type="text" data-path="messages.winner_text"></div>
+      <div class="field"><label>No participants text (in embed)</label><input type="text" data-path="messages.no_participants_text"></div>
+      <div class="field"><label>Setup intro (ephemeral)</label><textarea data-path="messages.setup_intro"></textarea></div>
+      <div class="field"><label>Setup cancelled</label><input type="text" data-path="messages.setup_cancelled"></div>
+    </section>
+
+    <section class="section" id="modal">
+      <h2>"/giveaway start" form</h2>
+      <p class="desc">The pop-up form admins fill in to launch a giveaway.</p>
+      <div class="field"><label>Form title</label><input type="text" data-path="modal.modal_title"></div>
+      <div class="row2">
+        <div class="field"><label>Title field label</label><input type="text" data-path="modal.title_label"></div>
+        <div class="field"><label>Title placeholder</label><input type="text" data-path="modal.title_placeholder"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Description field label</label><input type="text" data-path="modal.description_label"></div>
+        <div class="field"><label>Description placeholder</label><input type="text" data-path="modal.description_placeholder"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Duration field label</label><input type="text" data-path="modal.duration_label"></div>
+        <div class="field"><label>Duration placeholder</label><input type="text" data-path="modal.duration_placeholder"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Winners field label</label><input type="text" data-path="modal.winners_label"></div>
+        <div class="field"><label>Winners placeholder</label><input type="text" data-path="modal.winners_placeholder"></div>
+      </div>
+    </section>
+
+    <section class="section" id="setup">
+      <h2>Color &amp; style picker screen</h2>
+      <p class="desc">Shown right after the form, where the host picks a color and toggles a bold title.</p>
+      <div class="row2">
+        <div class="field"><label>Color dropdown placeholder</label><input type="text" data-path="setup.color_select_placeholder"></div>
+        <div class="field"><label>Default color label</label><input type="text" data-path="setup.default_color_label"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>"Custom hex" option label</label><input type="text" data-path="setup.custom_color_option_label"></div>
+        <div class="field"><label>Custom color form title</label><input type="text" data-path="setup.custom_color_modal_title"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Hex input label</label><input type="text" data-path="setup.custom_color_input_label"></div>
+        <div class="field"><label>Hex input placeholder</label><input type="text" data-path="setup.custom_color_placeholder"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Bold title: ON label</label><input type="text" data-path="setup.bold_on_label"></div>
+        <div class="field"><label>Bold title: OFF label</label><input type="text" data-path="setup.bold_off_label"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Create button label</label><input type="text" data-path="setup.create_button_label"></div>
+        <div class="field"><label>Cancel button label</label><input type="text" data-path="setup.cancel_button_label"></div>
+      </div>
+      <div class="field"><label>Preview footer format</label><input type="text" data-path="setup.preview_footer_format"></div>
+    </section>
+  </main>
+
+  <div class="preview-col">
+    <div class="preview-label">Live preview — active giveaway</div>
+    <div class="discord-shell">
+      <div class="discord-msg">
+        <div class="av"></div>
+        <div class="content">
+          <div class="who">Giveaway Bot <span class="bot-tag">BOT</span></div>
+          <div class="embed-box" id="preview-embed" style="border-left-color:#ffffff;">
+            <img class="e-thumb" id="p-thumb" style="display:none;">
+            <div class="e-title" id="p-title"></div>
+            <div class="e-desc" id="p-desc"></div>
+            <div class="e-fields">
+              <div class="e-field"><div class="fname" id="p-hosted-label"></div><div class="fval">@YourName</div></div>
+              <div class="e-field"><div class="fname" id="p-participants-label"></div><div class="fval">`12`</div></div>
+            </div>
+            <img class="e-img" id="p-image" style="display:none;">
+            <div class="e-footer"><span id="p-footer"></span></div>
+          </div>
+          <div class="discord-btn" id="p-button">🎉 Participate</div>
+        </div>
+      </div>
+    </div>
+    <div class="preview-note">Preview uses sample data ("Sample Prize", 12 participants) — actual timestamps render live in Discord.</div>
+  </div>
+</div>
+
+<script>
+const CONFIG = {{ config | tojson }};
+
+function getPath(obj, path){
+  return path.split(".").reduce((o,k)=> (o==null?undefined:o[k]), obj);
+}
+function setPath(obj, path, value){
+  const keys = path.split(".");
+  let o = obj;
+  for(let i=0;i<keys.length-1;i++){
+    if(!(keys[i] in o)) o[keys[i]] = {};
+    o = o[keys[i]];
+  }
+  o[keys[keys.length-1]] = value;
+}
+
+function populateFields(){
+  document.querySelectorAll("[data-path]").forEach(el=>{
+    const val = getPath(CONFIG, el.dataset.path);
+    if(el.type === "checkbox"){
+      el.checked = !!val;
+    } else {
+      el.value = val ?? "";
+    }
+  });
+  document.querySelectorAll("[data-sync]").forEach(el=>{
+    const val = getPath(CONFIG, el.dataset.sync);
+    if(typeof val === "string" && /^#?[0-9a-fA-F]{6}$/.test(val)){
+      el.value = val.startsWith("#") ? val : "#"+val;
+    }
+  });
+}
+
+// Color picker <-> hex text sync
+document.querySelectorAll("[data-sync]").forEach(colorInput=>{
+  const path = colorInput.dataset.sync;
+  const textInput = document.querySelector(`[data-path="${path}"]`);
+  colorInput.addEventListener("input", ()=>{
+    textInput.value = colorInput.value.toUpperCase();
+    textInput.dispatchEvent(new Event("input"));
+  });
+  textInput.addEventListener("input", ()=>{
+    if(/^#[0-9a-fA-F]{6}$/.test(textInput.value)){
+      colorInput.value = textInput.value;
+    }
+  });
+});
+
+// ----- Presets table -----
+const presetsList = document.getElementById("presets-list");
+
+function addPresetRow(name, hex){
+  const row = document.createElement("div");
+  row.className = "preset-row";
+  row.innerHTML = `
+    <input type="text" class="name" placeholder="Preset name" value="${name ? name.replace(/"/g,'&quot;') : ''}">
+    <input type="color" value="${/^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#5865f2'}">
+    <input type="text" class="hex" placeholder="#5865F2" value="${hex || ''}">
+    <button type="button" class="icon-btn" title="Remove">✕</button>
+  `;
+  const [nameInput, colorInput, hexInput] = row.querySelectorAll("input");
+  colorInput.addEventListener("input", ()=>{ hexInput.value = colorInput.value.toUpperCase(); });
+  hexInput.addEventListener("input", ()=>{
+    if(/^#[0-9a-fA-F]{6}$/.test(hexInput.value)) colorInput.value = hexInput.value;
+  });
+  row.querySelector(".icon-btn").addEventListener("click", ()=> row.remove());
+  presetsList.appendChild(row);
+}
+
+(CONFIG.colors && CONFIG.colors.presets ? Object.entries(CONFIG.colors.presets) : []).forEach(([name, hex])=> addPresetRow(name, hex));
+document.getElementById("add-preset").addEventListener("click", ()=> addPresetRow("", "#5865F2"));
+
+// ----- Nav scroll spy -----
+const navLinks = document.querySelectorAll(".nav a");
+const sections = [...navLinks].map(a=> document.querySelector(a.getAttribute("href")));
+window.addEventListener("scroll", ()=>{
+  let current = sections[0];
+  for(const s of sections){
+    if(s.getBoundingClientRect().top - 90 <= 0) current = s;
+  }
+  navLinks.forEach(a=> a.classList.toggle("active", a.getAttribute("href") === "#"+current.id));
+});
+
+// ----- Live preview -----
+function renderPreview(){
+  const embed = CONFIG.embed || {};
+  const color = (CONFIG.colors && CONFIG.colors.active) || "#ffffff";
+
+  const sampleTitle = "Sample Prize";
+  const sampleDesc = "Win an awesome prize just by clicking the button below!";
+  const sampleEndTime = "in 2 hours";
+
+  const box = document.getElementById("preview-embed");
+  box.style.borderLeftColor = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#ffffff";
+
+  const title = (getPath(CONFIG,"embed.active_title_format") || "{title}").replace("{title}", `**${sampleTitle}**`);
+  let desc = (getPath(CONFIG,"embed.active_description_format") || "{description}")
+    .replace("{description}", sampleDesc)
+    .replace(/\{end_time\}/g, sampleEndTime);
+
+  function mdToHtml(s){
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/\n/g, "<br>");
+  }
+
+  document.getElementById("p-title").innerHTML = mdToHtml(title);
+  document.getElementById("p-desc").innerHTML = mdToHtml(desc);
+  document.getElementById("p-hosted-label").textContent = getPath(CONFIG,"embed.hosted_by_label") || "Hosted by";
+  document.getElementById("p-participants-label").textContent = getPath(CONFIG,"embed.participants_label") || "Participants";
+  document.getElementById("p-footer").textContent = getPath(CONFIG,"embed.footer_text") || "";
+
+  const thumb = getPath(CONFIG,"embed.thumbnail_url");
+  const thumbEl = document.getElementById("p-thumb");
+  if(thumb){ thumbEl.src = thumb; thumbEl.style.display = "block"; } else { thumbEl.style.display = "none"; }
+
+  const img = getPath(CONFIG,"embed.image_url");
+  const imgEl = document.getElementById("p-image");
+  if(img){ imgEl.src = img; imgEl.style.display = "block"; } else { imgEl.style.display = "none"; }
+
+  const btn = document.getElementById("p-button");
+  btn.textContent = `${getPath(CONFIG,"button.emoji") || ""} ${getPath(CONFIG,"button.label") || "Participate"}`.trim();
+  const styleColors = { primary:"#5865f2", secondary:"#4e5058", success:"#248046", danger:"#da373c" };
+  btn.style.background = styleColors[getPath(CONFIG,"button.style")] || styleColors.primary;
+}
+
+// Keep CONFIG in sync as the admin types, and re-render the preview live.
+document.querySelectorAll("[data-path]").forEach(el=>{
+  const evt = (el.type === "checkbox") ? "change" : "input";
+  el.addEventListener(evt, ()=>{
+    const value = el.type === "checkbox" ? el.checked : el.value;
+    setPath(CONFIG, el.dataset.path, value);
+    renderPreview();
+  });
+});
+
+// ----- Save -----
+const statusEl = document.getElementById("status");
+const saveBtn = document.getElementById("save-btn");
+
+function collectPayload(){
+  // Start from the fields bound via data-path, then layer presets on top.
+  const payload = {};
+  document.querySelectorAll("[data-path]").forEach(el=>{
+    const value = el.type === "checkbox" ? el.checked : el.value;
+    setPath(payload, el.dataset.path, value);
+  });
+  const presets = {};
+  presetsList.querySelectorAll(".preset-row").forEach(row=>{
+    const name = row.querySelector(".name").value.trim();
+    const hex = row.querySelector(".hex").value.trim();
+    if(name && /^#?[0-9a-fA-F]{6}$/.test(hex)){
+      presets[name] = hex.startsWith("#") ? hex : "#"+hex;
+    }
+  });
+  if(!payload.colors) payload.colors = {};
+  payload.colors.presets = presets;
+  return payload;
+}
+
+saveBtn.addEventListener("click", async ()=>{
+  saveBtn.disabled = true;
+  statusEl.textContent = "Saving…";
+  statusEl.className = "status";
+  try{
+    const res = await fetch("/api/config", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(collectPayload()),
+    });
+    const data = await res.json();
+    if(res.ok && data.ok){
+      statusEl.textContent = "Saved ✓";
+      statusEl.className = "status ok";
+    } else {
+      statusEl.textContent = data.error || "Save failed.";
+      statusEl.className = "status err";
+    }
+  } catch(e){
+    statusEl.textContent = "Network error.";
+    statusEl.className = "status err";
+  } finally {
+    saveBtn.disabled = false;
+    setTimeout(()=>{ statusEl.textContent = ""; }, 4000);
+  }
+});
+
+populateFields();
+renderPreview();
+</script>
+</body>
+</html>
